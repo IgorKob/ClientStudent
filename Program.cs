@@ -12,16 +12,17 @@ namespace ClientStudent
 {
     internal class Program
     {
+        public static IPAddress ip_address = IPAddress.Parse("192.168.88.199");//ИЗМЕНИТЬ
         static int port = 67;  //ИЗМЕНИТЬ
-        static void Main(string[] args)
+        static async Task Main(string[] args)
         {
-            
+            await Task.Run(() => ListenAsync("IpAddress"));
         }
 
-        //Соединение с сервером
+        //Соединение и получение от сервера сервером
         static async Task ListenAsync(string user)
         {
-            var listener = new TcpListener(IPAddress.Any, port);
+            var listener = new TcpListener(ip_address, port);
             listener.Start();
 
             while (true)
@@ -40,21 +41,47 @@ namespace ClientStudent
                     var text = Encoding.UTF8.GetString(buffer, 0, read);
 
                     using var doc = JsonDocument.Parse(text); // принимает любой JSON
-                    await JsonUnPack(doc);
-                    // ответ тоже JSON
-                    var reply = JsonSerializer.SerializeToUtf8Bytes(new
-                    {
-                        status = "ok",
-                        received = doc.RootElement
-                    });
-
-                    await stream.WriteAsync(reply);
+                    await (Task.Run(() => JsonUnPack(doc)));
                 }
             }
         }
-        public static async Task JsonUnPack(JsonDocument _json)
+        //Соединение и отправка на сервер
+        static async Task WriterAsync(JsonDocument json)
         {
+            using var client = new TcpClient();
+            await client.ConnectAsync(ip_address, port);
+            using NetworkStream stream = client.GetStream();
+            using var writer = new StreamWriter(stream, leaveOpen: false);
+            //await writer.WriteAsync   //ИЗМЕНИТЬ(разобраться как отправить json и отправить)
 
+
+        }
+        public static async Task JsonUnPack(JsonDocument _json) //распаковка json в обьект класса JsonGet
+        {
+            try
+            {
+                var cmd = JsonSerializer.Deserialize<JsonGet>(_json);
+                if (cmd is null || string.IsNullOrWhiteSpace(cmd.Module))
+                {
+                    //var reply = JsonSerializer.SerializeToUtf8Bytes(new
+                    //{
+                    //    status = "ok",
+                    //    received = doc.RootElement
+                    //});
+                    //ИЗМЕНИТЬ(создать json с сообщением об ошибке и передать его в WriterAsync())
+
+                }
+                else {Task.Run(() => Distribution(cmd));}
+                
+            }
+            catch (JsonException)
+            {
+                //ИЗМЕНИТЬ(отправлять серверу ошибку)
+            }
+        }
+        public static async Task Distribution(JsonGet command)
+        {
+            
         }
 
     }
