@@ -13,7 +13,7 @@ namespace ClientStudent
     internal class Program
     {
         public static IPAddress user = IPAddress.Loopback;
-        public static IPAddress ip_address = IPAddress.Parse("192.168.88.199");//ИЗМЕНИТЬ
+        public static IPAddress ip_address = IPAddress.Parse("192.168.50.225");//ИЗМЕНИТЬ
         static int port = 67;  //ИЗМЕНИТЬ
         static async Task Main(string[] args)
         {
@@ -23,7 +23,7 @@ namespace ClientStudent
         //Соединение и получение от сервера сервером
         static async Task ListenAsync()
         {
-            var listener = new TcpListener(ip_address, port);
+            var listener = new TcpListener(IPAddress.Any, port);
             listener.Start();
 
             while (true)
@@ -42,24 +42,20 @@ namespace ClientStudent
                     var text = Encoding.UTF8.GetString(buffer, 0, read);
 
                     using var doc = JsonDocument.Parse(text); // принимает любой JSON
-                    await (Task.Run(() => JsonUnPack(doc)));
+                    await (Task.Run(() => JsonUnPack(doc, stream)));
                 }
             }
         }
         //Соединение и отправка на сервер
-        static async Task WriterAsync(string _json)
+        static async Task WriterAsync(string _json, NetworkStream stream)
         {
-            using var client = new TcpClient();
-            await client.ConnectAsync(ip_address, port);
-            using var stream = client.GetStream();
-
             var bytes = Encoding.UTF8.GetBytes(_json);
             await stream.WriteAsync(bytes);
             await stream.FlushAsync();
 
 
         }
-        public static async Task JsonUnPack(JsonDocument _json) //распаковка json в обьект класса JsonGet
+        public static async Task JsonUnPack(JsonDocument _json, NetworkStream stream) //распаковка json в обьект класса JsonGet
         {
             try
             {
@@ -68,26 +64,35 @@ namespace ClientStudent
                 {
                     var ex = new JsonExceptions
                     {
-                        id = user,
+                        id = user.ToString(),
                         message = "JsonException",
                         time = DateTime.Now
                     };
                     string json = JsonSerializer.Serialize(ex);
-                    await WriterAsync(json);
+                    await WriterAsync(json, stream);
                 }
-                else { await Distribution(cmd);}
+                else { await Distribution(cmd);
+                    //var ex = new JsonExceptions     //ПРОВЕРКА
+                    //{
+                    //    id = user.ToString(),
+                    //    message = "Yeeeeeee!!!",
+                    //    time = DateTime.Now
+                    //};
+                    //string json = JsonSerializer.Serialize(ex);
+                    //await WriterAsync(json, stream);
+                }
                 
             }
             catch (JsonException)
             {
                 var ex = new JsonExceptions
                 {
-                    id = user,
+                    id = user.ToString(),
                     message = "JsonException",
                     time = DateTime.Now
                 };
                 string json = JsonSerializer.Serialize(ex);
-                await WriterAsync(json);
+                await WriterAsync(json, stream);
             }
         }
         public static async Task Distribution(JsonGet command)

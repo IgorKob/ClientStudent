@@ -9,7 +9,7 @@ namespace ClientStudent
 {
     public class JsonExceptions
     {
-        public IPAddress id { get; set; }
+        public string id { get; set; }
         public string message { get; set; } = "";
         public DateTime time { get; set; }
     }

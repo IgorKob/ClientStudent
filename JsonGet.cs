@@ -16,7 +16,7 @@ namespace ClientStudent
         public string Action { get; set; } = "";
 
         [JsonPropertyName("time")]
-        public DateTime Time { get; set; }
+        public string Time { get; set; }
 
     }
 }
