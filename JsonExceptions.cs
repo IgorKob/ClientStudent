@@ -11,6 +11,6 @@ namespace ClientStudent
     {
         public string id { get; set; }
         public string message { get; set; } = "";
-        public DateTime time { get; set; }
+        public string time { get; set; }
     }
 }

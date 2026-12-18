@@ -1,5 +1,4 @@
-﻿//ssh @root00.00.00
-using Renci.SshNet;
+﻿using Renci.SshNet;
 using Renci.SshNet.Messages;
 using System.Net;
 using System.Net.Sockets;
@@ -66,22 +65,22 @@ namespace ClientStudent
                     {
                         id = user.ToString(),
                         message = "JsonException",
-                        time = DateTime.Now
+                        time = DateTime.Now.ToString()
                     };
                     string json = JsonSerializer.Serialize(ex);
                     await WriterAsync(json, stream);
                 }
                 else { await Distribution(cmd);
-                    //var ex = new JsonExceptions     //ПРОВЕРКА
-                    //{
-                    //    id = user.ToString(),
-                    //    message = "Yeeeeeee!!!",
-                    //    time = DateTime.Now
-                    //};
-                    //string json = JsonSerializer.Serialize(ex);
-                    //await WriterAsync(json, stream);
+                    var ex = new JsonExceptions                     //ПРОВЕРКА
+                    {
+                        id = user.ToString(),
+                        message = "JsonGet",
+                        time = DateTime.Now.ToString()
+                    };
+                    string json = JsonSerializer.Serialize(ex);
+                    await WriterAsync(json, stream);
                 }
-                
+
             }
             catch (JsonException)
             {
@@ -89,7 +88,7 @@ namespace ClientStudent
                 {
                     id = user.ToString(),
                     message = "JsonException",
-                    time = DateTime.Now
+                    time = DateTime.Now.ToString()
                 };
                 string json = JsonSerializer.Serialize(ex);
                 await WriterAsync(json, stream);
