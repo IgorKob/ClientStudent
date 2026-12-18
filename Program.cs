@@ -1,40 +1,51 @@
-﻿using Renci.SshNet;
+﻿using Microsoft.Extensions.Hosting;
+using Renci.SshNet;
 using Renci.SshNet.Messages;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using static System.Net.Mime.MediaTypeNames;
-
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace ClientStudent
 {
-    internal class Program
+    public class Program
     {
         public static IPAddress user = IPAddress.Loopback;
         public static IPAddress ip_address = IPAddress.Parse("192.168.50.225");//ИЗМЕНИТЬ
         static int port = 67;  //ИЗМЕНИТЬ
         static async Task Main(string[] args)
         {
-            await Task.Run(() => ListenAsync());
+        //    var host = Host.CreateDefaultBuilder(args)
+        //.UseWindowsService()
+        //.ConfigureServices(s => s.AddHostedService<AgentWorker>())
+        //.Build();
+
+        //    await host.RunAsync();                        // ← строка 6: запускаем
+            while (true)
+            {
+                await ListenAsync();
+            }
         }
 
         //Соединение и получение от сервера сервером
-        static async Task ListenAsync()
+        public static async Task ListenAsync(/*CancellationToken ct*/)
         {
             var listener = new TcpListener(IPAddress.Any, port);
             listener.Start();
 
-            while (true)
+            while (/*!ct.IsCancellationRequested*/ true)
             {
-                using var client = await listener.AcceptTcpClientAsync();
+                using var client = await listener.AcceptTcpClientAsync(/*ct*/);
                 using var stream = client.GetStream();
                 var buffer = new byte[8192];
 
                 while (true)
                 {
                     int read;
-                    try { read = await stream.ReadAsync(buffer); }
+                    try { read = await stream.ReadAsync(buffer/*, ct*/); }
                     catch { break; }
                     if (read == 0) break;
 
@@ -98,6 +109,5 @@ namespace ClientStudent
         {
             
         }
-
     }
 }
