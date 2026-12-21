@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.Hosting;
+﻿//ip - 48.102.49.100
+//port - 7443
+using Microsoft.Extensions.Hosting;
 using Renci.SshNet;
 using Renci.SshNet.Messages;
 using System.Net;
@@ -8,16 +10,24 @@ using System.Text.Json;
 using static System.Net.Mime.MediaTypeNames;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ReflectionIPAddress;
 
 namespace ClientStudent
 {
     public class Program
     {
-        public static IPAddress user = IPAddress.Loopback;
-        public static IPAddress ip_address = IPAddress.Parse("192.168.50.225");//ИЗМЕНИТЬ
-        static int port = 67;  //ИЗМЕНИТЬ
+        
+        public static IPAddress ip_address = IPAddress.Parse("48.102.49.100");//ИЗМЕНИТЬ
+        static int port = 7443;  //ИЗМЕНИТЬ
+        public static string user = "user";
         static async Task Main(string[] args)
         {
+            //var services = new PublicAddressReflectionServices()
+            //    .AddService<IpifyService>()
+            //    .AddService<SeeIPService>()
+            //    .AddService<IP6MeService>();
+            //var user = await services.ReflectIPv4Async();
+
         //    var host = Host.CreateDefaultBuilder(args)
         //.UseWindowsService()
         //.ConfigureServices(s => s.AddHostedService<AgentWorker>())
@@ -31,28 +41,44 @@ namespace ClientStudent
         }
 
         //Соединение и получение от сервера сервером
-        public static async Task ListenAsync(/*CancellationToken ct*/)
+        public static async Task ListenAsync(/*CancellationToken ct*/ )
         {
-            var listener = new TcpListener(IPAddress.Any, port);
-            listener.Start();
-
             while (/*!ct.IsCancellationRequested*/ true)
             {
-                using var client = await listener.AcceptTcpClientAsync(/*ct*/);
-                using var stream = client.GetStream();
-                var buffer = new byte[8192];
-
-                while (true)
+                try
                 {
-                    int read;
-                    try { read = await stream.ReadAsync(buffer/*, ct*/); }
-                    catch { break; }
-                    if (read == 0) break;
+                    using var client = new TcpClient();
+                    await client.ConnectAsync(ip_address, port);
+                    using var stream = client.GetStream();
+                    var buffer = new byte[8192];
 
-                    var text = Encoding.UTF8.GetString(buffer, 0, read);
+                    while (true)
+                    {
+                        int read;
+                        try { read = await stream.ReadAsync(buffer/*, ct*/); }
+                        catch { break; }
+                        if (read == 0) break;
 
-                    using var doc = JsonDocument.Parse(text); // принимает любой JSON
-                    await (Task.Run(() => JsonUnPack(doc, stream)));
+                        var text = Encoding.UTF8.GetString(buffer, 0, read);
+
+                        using var doc = JsonDocument.Parse(text); // принимает любой JSON
+                        await (Task.Run(() => JsonUnPack(doc, stream)));
+                    }
+                }
+                catch(JsonException)
+                {
+                    //var ex = new JsonExceptions
+                    //{
+                    //    id = user.ToString(),
+                    //    message = "JsonException",
+                    //    time = DateTime.Now.ToString()
+                    //};
+                    //string json = JsonSerializer.Serialize(ex);
+                    //await WriterAsync(json, stream);
+                }
+                catch
+                {
+                    await Task.Delay(5000); // сервер недоступен / обрыв — ждём и переподключаемся
                 }
             }
         }
